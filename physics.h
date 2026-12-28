@@ -16,13 +16,13 @@ typedef struct PhysicsBody{
 	float size_y;
 	float size_z;
 
-	//float rot_x;
-	//float rot_y;
-	//float rot_z;
+	float rot_x;
+	float rot_y;
+	float rot_z;
 
-	//float avx;
-	//float avy;
-	//float avz;
+	float avx;
+	float avy;
+	float avz;
 	
 	float mass;
 	float inv_mass;
@@ -30,6 +30,9 @@ typedef struct PhysicsBody{
 	bool active;
 	bool on_ground;
 } PhysicsBody;
+
+float Physics_bodySpeedSquared(PhysicsBody *body);
+float Physics_bodyAngularSpeedSquared(PhysicsBody *body);
 
 void Physics_applyGravity(PhysicsBody *body, float dt);
 void Physics_integrate(PhysicsBody *body, float dt);

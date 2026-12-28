@@ -1,6 +1,23 @@
 #include "game.h"
 #include "helpers.h"
 
+
+float Helper_approachFloat(float current, float target, float speed, float dt){
+	float diff = target - current;
+	float step = speed * dt;
+
+	if (fabs(diff) <= step){
+		return target;
+	}
+
+	if (diff > 0.0f){
+		return current + step;
+	}
+
+	return current - step;
+}
+
+
 bool Helper_findMemoryType(GameState *game,
 				  uint32_t type_filter,
 				  VkMemoryPropertyFlags properties,
@@ -187,6 +204,36 @@ bool Helper_createShaderModule(GameState *game,
 	free(code);
 	return true;
 }
+void Helper_buildModelMatrix(RenderObject *obj, float out[16]){
+	float scale[16];
+	float rot_x[16];
+	float rot_y[16];
+	float rot_z[16];
+	float trans[16];
+
+	float temp1[16];
+	float temp2[16];
+	float temp3[16];
+
+	Helper_mat4Scale(scale,
+			 obj->size_x,
+			 obj->size_y,
+			 obj->size_z);
+
+	Helper_mat4RotateX(rot_x, obj->rot_x);
+	Helper_mat4RotateY(rot_y, obj->rot_y);
+	Helper_mat4RotateZ(rot_z, obj->rot_z);
+
+	Helper_mat4Translate(trans,
+			     obj->x,
+			     obj->y,
+			     obj->z);
+
+	Helper_mat4Multiply(temp1, rot_x, scale);
+	Helper_mat4Multiply(temp2, rot_y, temp1);
+	Helper_mat4Multiply(temp3, rot_z, temp2);
+	Helper_mat4Multiply(out, trans, temp3);
+}
 void Helper_mat4Identity(float m[16]){
 	memset(m, 0, sizeof(float) * 16);
 	m[0] = 1.0f;
@@ -237,6 +284,16 @@ void Helper_mat4RotateX(float out[16], float radians){
 	out[9] = -s;
 	out[10] = c;
 }
+void Helper_mat4RotateY(float out[16], float radians){
+	float c = cosf(radians);
+	float s = sinf(radians);
+
+	Helper_mat4Identity(out);
+	out[0] = c;
+	out[2] = -s;
+	out[8] = s;
+	out[10] = c;
+}
 void Helper_mat4RotateZ(float out[16], float radians){
         float c = cosf(radians);
         float s = sinf(radians);
@@ -246,6 +303,12 @@ void Helper_mat4RotateZ(float out[16], float radians){
         out[1] = s;
         out[4] = -s;
         out[5] = c;
+}
+void Helper_mat4Scale(float out[16], float x, float y, float z){
+	Helper_mat4Identity(out);
+	out[0] = x;
+	out[5] = y;
+	out[10] = z;
 }
 bool Helper_mat4Inverse(float out[16], const float m[16]){
 	float inverted[16];

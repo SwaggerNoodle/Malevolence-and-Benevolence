@@ -9,6 +9,7 @@ typedef enum VillagerState {
         VILLAGER_IDLE = 0,
         VILLAGER_HELD,
 	VILLAGER_THROWN,
+	VILLAGER_SETTLING,
         VILLAGER_WALKING_TO_TARGET,
         VILLAGER_WORKING
 } VillagerState;

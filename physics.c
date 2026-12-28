@@ -1,5 +1,23 @@
 #include "physics.h"
 
+float Physics_bodySpeedSquared(PhysicsBody *body){
+	if (!body){
+		return 0.0f;
+	}
+	return body->vx * body->vx + 
+	       body->vy * body->vy +
+	       body->vz * body->vz;
+}
+float Physics_bodyAngularSpeedSquared(PhysicsBody *body){
+	if (!body){
+		return 0.0f;
+	}
+	return body->avx * body->avx +
+	       body->avy * body->avy +
+	       body->avz * body->avz;
+}
+
+
 void Physics_applyGravity(PhysicsBody *body, float dt){
 	const float gravity = -18.0f;
 
@@ -24,9 +42,9 @@ void Physics_integrate(PhysicsBody *body, float dt){
 	body->y += body->vy * dt;
 	body->z += body->vz * dt;
 
-	//body->rot_x += body->avx * dt;
-	//body->rot_y += body->avy * dt;
-	//body->rot_z += body->avz * dt;
+	body->rot_x += body->avx * dt;
+	body->rot_y += body->avy * dt;
+	body->rot_z += body->avz * dt;
 }
 
 void Physics_resolveGroundCollision(PhysicsBody *body){

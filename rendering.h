@@ -21,6 +21,10 @@ typedef struct RenderObject {
     float y;
     float z;
 
+    float rot_x;
+    float rot_y;
+    float rot_z;
+
     float size_x;
     float size_y;
     float size_z;
@@ -30,17 +34,15 @@ typedef struct RenderObject {
     float b;
 } RenderObject;
 typedef struct InstanceData {
-    float px;
-    float py;
-    float pz;
-
-    float sx;
-    float sy;
-    float sz;
+    float model0[4];
+    float model1[4];
+    float model2[4];
+    float model3[4];
 
     float r;
     float g;
     float b;
+    float pad;
 } InstanceData;
 
 typedef struct QueueFamilyIndices {
@@ -126,6 +128,7 @@ bool createGraphicsPipeline(GameState *game);
 
 void pushRenderCube(GameState *game,
                float x,  float y,  float z,
+	       float rx, float ry, float rz,
                float sx, float sy, float sz,
                float r,  float g,  float b);
 

@@ -415,6 +415,9 @@ static void updateHeldVillager(GameState *game){
 			villager->body.vy = throw_vy;
 			villager->body.vz = 8.0f;
 			villager->body.on_ground = false;
+			villager->body.avx = 4.0f;
+			villager->body.avy = 2.0f;
+			villager->body.avz = 6.0f;
 		}
 
 		game->held_villager_index = -1;
@@ -475,11 +478,40 @@ static void updateThrownVillager(GameState *game, Villager *villager){
 	Physics_resolveGroundCollision(&villager->body);
 
 	if (body->on_ground &&
-	    fabsf(body->vx) < 0.05f &&
-	    fabsf(body->vy) < 0.05f &&
-	    fabsf(body->vz) < 0.05f){
+	    Physics_bodySpeedSquared(body) < 0.01f &&
+	    Physics_bodyAngularSpeedSquared(body) < 0.01f){
 
-	    villager->state = VILLAGER_IDLE;
+		body->vx = 0.0f;
+		body->vy = 0.0f;
+		body->vz = 0.0f;
+
+		body->avx = 0.0f;
+		body->avy = 0.0f;
+		body->avz = 0.0f;
+
+		villager->state = VILLAGER_SETTLING;
+	}
+}
+static void updateSettlingVillager(GameState *game, Villager *villager){
+	PhysicsBody *body = &villager->body;
+
+	const float upright_speed = 6.0f;
+
+	body->rot_x = Helper_approachFloat(body->rot_x, 0.0f, upright_speed, game->delta);
+	body->rot_y = Helper_approachFloat(body->rot_y, 0.0f, upright_speed, game->delta);
+	body->rot_z = Helper_approachFloat(body->rot_z, 0.0f, upright_speed, game->delta);
+
+	body->z = 0.5f;
+
+	if (fabsf(body->rot_x) < 0.001f &&
+	    fabsf(body->rot_y) < 0.001f &&
+	    fabsf(body->rot_z) < 0.001f){
+		    
+		    body->rot_x = 0.0f;
+		    body->rot_y = 0.0f;
+		    body->rot_z = 0.0f;
+
+		    villager->state = VILLAGER_IDLE;
 	}
 }
 static void updateVillagers(GameState *game){
@@ -513,6 +545,9 @@ static void updateVillagers(GameState *game){
 				break;
 			case VILLAGER_THROWN:
 				updateThrownVillager(game, villager);
+				break;
+			case VILLAGER_SETTLING:
+				updateSettlingVillager(game, villager);
 				break;
 		}
 	}

@@ -26,24 +26,31 @@ const uint16_t g_cube_indices[MAX_CUBE_INDICES] = {
 
 
 void pushRenderCube(GameState *game,
-               float x,  float y,  float z,
-               float sx, float sy, float sz,
-               float r,  float g,  float b){
-    RenderObject *obj;
-    if(game->render_object_count >= MAX_RENDER_OBJECTS){
-        return;
-    }
-    obj = &game->render_objects[game->render_object_count++];
+		    float x,  float y,  float z,
+   	            float rx, float ry, float rz,
+                    float sx, float sy, float sz,
+                    float r,  float g,  float b){
+	RenderObject *obj;
+	if(game->render_object_count >= MAX_RENDER_OBJECTS){
+        	return;
+	}
+	obj = &game->render_objects[game->render_object_count++];
 
-    obj->x = x;
-    obj->y = y;
-    obj->z = z;
-    obj->size_x = sx;
-    obj->size_y = sy;
-    obj->size_z = sz;
-    obj->r = r;
-    obj->g = g;
-    obj->b = b;
+	obj->x = x;
+	obj->y = y;
+	obj->z = z;
+
+	obj->rot_x = rx;
+	obj->rot_y = ry;
+	obj->rot_z = rz;
+
+	obj->size_x = sx;
+	obj->size_y = sy;
+	obj->size_z = sz;
+
+	obj->r = r;
+	obj->g = g;
+	obj->b = b;
 }
 
 
@@ -144,63 +151,70 @@ void buildCameraMatrix(GameState *game, CameraUBO *ubo){
 
 
 void buildRenderList(GameState *game){
-    int i;
-    game->render_object_count = 0;
-    pushRenderCube(game,
-               game->temple.x,      game->temple.y,      game->temple.z,
-               game->temple.size_x, game->temple.size_y, game->temple.size_z,
-               0.70f, 0.70f, 0.70f);
+	int i;
+	game->render_object_count = 0;
+	pushRenderCube(game,
+        	       game->temple.x,      game->temple.y,      game->temple.z,
+		       0.0f,		    0.0f,		 0.0f,
+	               game->temple.size_x, game->temple.size_y, game->temple.size_z,
+	               0.70f, 0.70f, 0.70f);
 
-    for (i = 0; i < game->work_site_count; i++){
-        WorkSite *site = &game->work_sites[i];
-        float r = 0.7f;
-        float g = 0.7f;
-        float b = 0.7f;
-        if (!site->active){
-            continue;
-        }
-        switch (site->type){
-            case SITE_FOOD:
-                r = 0.90f; g = 0.65f; b = 0.20f;
-                break;
-            case SITE_WORSHIP:
-                r = 0.55f; g = 0.35f; b = 0.9f;
-                break;
-        }
-        pushRenderCube(game,
-                   site->x,      site->y,      site->z,
-                   site->size_x, site->size_y, site->size_z,
-                   r, g, b);
-    }
-    for (i = 0; i < game->villager_count; i++){
-        Villager *villager = &game->villagers[i];
-        float r = 1.0f;
-        float g = 0.9f;
-        float b = 0.25f;
-        if (!villager->active){
-            continue;
-        }
-        switch (villager->state){
-            case VILLAGER_IDLE:
-                r = 1.00f; g = 0.90f; b = 0.25f;
-                break;
-            case VILLAGER_HELD:
-                r = 1.00f; g = 0.40f; b = 0.25f;
-                break;
-            case VILLAGER_WALKING_TO_TARGET:
-                r = 0.35f; g = 0.85f; b = 0.35f;
-                break;
-            case VILLAGER_WORKING:
-                r = 0.35f; g = 1.00f; b = 0.35f;
-		break;
-	    case VILLAGER_THROWN:
-		r = 0.50f; g = 0.60f; b = 1.00f;
-        }
-        pushRenderCube(game,
-                   villager->body.x,	  villager->body.y, 	 villager->body.z,
-                   villager->body.size_x, villager->body.size_y, villager->body.size_z,
-                   r, g, b);
-    }
+	for (i = 0; i < game->work_site_count; i++){
+        	WorkSite *site = &game->work_sites[i];
+	        float r = 0.7f;
+	        float g = 0.7f;
+	        float b = 0.7f;
+	        if (!site->active){
+        		continue;
+        	}
+	        switch (site->type){
+		        case SITE_FOOD:
+                		r = 0.90f; g = 0.65f; b = 0.20f;
+		                break;
+		        case SITE_WORSHIP:
+                		r = 0.55f; g = 0.35f; b = 0.9f;
+		                break;
+	        }
+	        pushRenderCube(game,
+        	               site->x,      site->y,      site->z,
+			       0.0f,	     0.0f,         0.0f,
+	                       site->size_x, site->size_y, site->size_z,
+	                       r, g, b);
+	}
+	for (i = 0; i < game->villager_count; i++){
+        	Villager *villager = &game->villagers[i];
+	        float r = 1.0f;
+	        float g = 0.9f;
+	        float b = 0.25f;
+	        if (!villager->active){
+		        continue;
+	        }
+        	switch (villager->state){
+			case VILLAGER_IDLE:      	
+				r = 1.00f; g = 0.90f; b = 0.25f;
+		                break;
+        	        case VILLAGER_HELD:
+        		        r = 1.00f; g = 0.40f; b = 0.25f;
+		                break;
+		        case VILLAGER_WALKING_TO_TARGET:
+		                r = 0.35f; g = 0.85f; b = 0.35f;
+		                break;
+	                case VILLAGER_WORKING:
+	 	                r = 0.35f; g = 1.00f; b = 0.35f;
+				break;
+			case VILLAGER_THROWN:
+				r = 0.50f; g = 0.60f; b = 1.00f;
+				break;
+			case VILLAGER_SETTLING:
+				r = 0.01f; g = 0.01f; b = 0.01f;
+				break;
+	        }
+	        pushRenderCube(game,
+	                       villager->body.x,	  villager->body.y, 	 villager->body.z,
+			       villager->body.rot_x,	  villager->body.rot_y,	 villager->body.rot_z,
+	                       villager->body.size_x,     villager->body.size_y, villager->body.size_z,
+	                       r, g, b);
+	}
 }
 
 
@@ -293,40 +307,57 @@ bool createInstanceBuffer(GameState *game){
 
 bool updateInstanceBuffer(GameState *game){
 
-    InstanceData instances[MAX_RENDER_OBJECTS];
-    void *mapped = NULL;
-    uint32_t i;
-    uint32_t count = (uint32_t)game->render_object_count;
+	InstanceData instances[MAX_RENDER_OBJECTS];
+	void *mapped = NULL;
+	uint32_t i;
+	uint32_t count = (uint32_t)game->render_object_count;
 
-    if (count > MAX_RENDER_OBJECTS){
-        count = MAX_RENDER_OBJECTS;
-    }
+	if (count > MAX_RENDER_OBJECTS){
+		count = MAX_RENDER_OBJECTS;
+	}
 
-    for (i = 0; i < count; i++){
-        instances[i].px = game->render_objects[i].x;
-        instances[i].py = game->render_objects[i].y;
-        instances[i].pz = game->render_objects[i].z;
+	for (i = 0; i < count; i++){
+		float model[16];
 
-        instances[i].sx = game->render_objects[i].size_x;
-        instances[i].sy = game->render_objects[i].size_y;
-        instances[i].sz = game->render_objects[i].size_z;
+		Helper_buildModelMatrix(&game->render_objects[i], model);
 
-        instances[i].r = game->render_objects[i].r;
-        instances[i].g = game->render_objects[i].g;
-        instances[i].b = game->render_objects[i].b;
-    }
+    		instances[i].model0[0] = model[0];
+		instances[i].model0[1] = model[1];
+		instances[i].model0[2] = model[2];
+		instances[i].model0[3] = model[3];
 
-    VK_CHECK(vkMapMemory(game->vk.device,
-                 game->vk.instance_buffer_memory,
-                 0,
-                 sizeof(InstanceData) * count,
-                 0,
-                 &mapped));
+		instances[i].model1[0] = model[4];
+                instances[i].model1[1] = model[5];
+                instances[i].model1[2] = model[6];
+                instances[i].model1[3] = model[7];
 
-    memcpy(mapped, instances, sizeof(InstanceData) * count);
-    vkUnmapMemory(game->vk.device, game->vk.instance_buffer_memory);
+		instances[i].model2[0] = model[8];
+                instances[i].model2[1] = model[9];
+                instances[i].model2[2] = model[10];
+                instances[i].model2[3] = model[11];
 
-    return true;
+		instances[i].model3[0] = model[12];
+                instances[i].model3[1] = model[13];
+                instances[i].model3[2] = model[14];
+                instances[i].model3[3] = model[15];
+	
+        	instances[i].r = game->render_objects[i].r;
+	        instances[i].g = game->render_objects[i].g;
+	        instances[i].b = game->render_objects[i].b;
+		instances[i].pad = 0.0f;
+	}
+
+	VK_CHECK(vkMapMemory(game->vk.device,
+       			     game->vk.instance_buffer_memory,
+            	             0,
+	                     sizeof(InstanceData) * count,
+	                     0,
+       	                     &mapped));
+
+	memcpy(mapped, instances, sizeof(InstanceData) * count);
+	vkUnmapMemory(game->vk.device, game->vk.instance_buffer_memory);
+
+	return true;
 }
 
 
@@ -1056,7 +1087,7 @@ bool createGraphicsPipeline(GameState *game){
 	VkPipelineShaderStageCreateInfo shader_stages[2] = {0};
 
 	VkVertexInputBindingDescription bindings[2] = {0};
-	VkVertexInputAttributeDescription attributes[4] = {0};
+	VkVertexInputAttributeDescription attributes[6] = {0};
 	VkPipelineVertexInputStateCreateInfo vertex_input = {0};
 	VkPipelineInputAssemblyStateCreateInfo input_assembly = {0};
 	VkViewport viewport = {0};
@@ -1104,23 +1135,33 @@ bool createGraphicsPipeline(GameState *game){
 
 	attributes[1].location = 1;
 	attributes[1].binding = 1;
-	attributes[1].format = VK_FORMAT_R32G32B32_SFLOAT;
-	attributes[1].offset = offsetof(InstanceData, px);
+	attributes[1].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+	attributes[1].offset = offsetof(InstanceData, model0);
 
 	attributes[2].location = 2;
 	attributes[2].binding = 1;
-	attributes[2].format = VK_FORMAT_R32G32B32_SFLOAT;
-	attributes[2].offset = offsetof(InstanceData, sx);
+	attributes[2].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+	attributes[2].offset = offsetof(InstanceData, model1);
 
 	attributes[3].location = 3;
 	attributes[3].binding = 1;
-	attributes[3].format = VK_FORMAT_R32G32B32_SFLOAT;
-	attributes[3].offset = offsetof(InstanceData, r);
+	attributes[3].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+	attributes[3].offset = offsetof(InstanceData, model2);
+
+	attributes[4].location = 4;
+	attributes[4].binding = 1;
+	attributes[4].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+	attributes[4].offset = offsetof(InstanceData, model3);
+
+	attributes[5].location = 5;
+	attributes[5].binding = 1;
+	attributes[5].format = VK_FORMAT_R32G32B32_SFLOAT;
+	attributes[5].offset = offsetof(InstanceData, r);
 
 	vertex_input.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 	vertex_input.vertexBindingDescriptionCount = 2;
 	vertex_input.pVertexBindingDescriptions = bindings;
-	vertex_input.vertexAttributeDescriptionCount = 4;
+	vertex_input.vertexAttributeDescriptionCount = 6;
 	vertex_input.pVertexAttributeDescriptions = attributes;
 
 	input_assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;

@@ -5,6 +5,7 @@
 
 typedef struct GameState GameState;
 
+float Helper_approachFloat(float current, float target, float speed, float dt);
 
 bool Helper_findMemoryType(GameState *game,
 				uint32_t type_filter,
@@ -39,38 +40,44 @@ bool Helper_createImageView(GameState *game,
 );
 
 bool Helper_readBinaryFile(const char *filename,
-				unsigned char **out_data,
-				 size_t *out_size
+			   unsigned char **out_data,
+			   size_t *out_size
 );
 
 bool Helper_createShaderModule(GameState *game,
-					const char *filename,
-					VkShaderModule *shader_module
+			       const char *filename,
+			       VkShaderModule *shader_module
 );
+
+void Helper_buildModelMatrix(RenderObject *obj, float out[16]);
 
 void Helper_mat4Identity(float m[16]);
 
 void Helper_mat4Multiply(float out[16],
-					const float a[16],
-					 const float b[16]
+			 const float a[16],
+			 const float b[16]
 );
 
 void Helper_mat4Perspective(float out[16],
-					float fov_radians,
-					float aspect,
-					float znear,
-					float zfar
+			    float fov_radians,
+			    float aspect,
+			    float znear,
+			    float zfar
 );
 
 void Helper_mat4Translate(float out[16],
-					float x,
-					float y,
-					float z
+			  float x,
+			  float y,
+			  float z
 );
 
 void Helper_mat4RotateX(float out[16], float radians);
 
+void Helper_mat4RotateY(float out[16], float radians);
+
 void Helper_mat4RotateZ(float out[16], float radians);
+
+void Helper_mat4Scale(float out[16], float x, float y, float z);
 
 bool Helper_mat4Inverse(float out[16], const float m[16]);
 
@@ -82,10 +89,10 @@ bool Helper_unprojectPoint(const float inv_view_proj[16],
 );
 
 bool Helper_mouseToWorldOnZPlane(GameState *game,
-				int mouse_x,
-				int mouse_y,
-				float plane_z,
-				float *out_x,
-				float *out_y
+				 int mouse_x,
+				 int mouse_y,
+				 float plane_z,
+				 float *out_x,
+				 float *out_y
 );
 #endif
