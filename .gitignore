@@ -1,0 +1,10 @@
+# JetBrains IDEs
+.idea/
+
+# Compiled files
+*.o
+*.exe
+*.spv
+
+# Future build directories
+build/
