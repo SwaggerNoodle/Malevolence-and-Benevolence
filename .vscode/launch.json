@@ -5,11 +5,11 @@
             "name": "Debug Malevolence and Benevolence",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/Malevolence_and_Benevolence.exe",
+            "program": "${workspaceFolder}/build/debug/Malevolence_and_Benevolence.exe",
             "preLaunchTask": "Build Engine (Debug)",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
+            "cwd": "${workspaceFolder}/build/debug",
             "environment": [
                 {
                     "name": "PATH",
