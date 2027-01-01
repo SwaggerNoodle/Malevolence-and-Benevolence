@@ -14,6 +14,10 @@
                 {
                     "name": "PATH",
                     "value": "C:/msys64/mingw64/bin;${env:PATH}"
+                },
+                {
+                    "name": "VK_LAYER_PATH",
+                    "value": "C:/msys64/mingw64/bin"
                 }
             ],
             "externalConsole": false,
