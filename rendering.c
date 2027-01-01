@@ -984,18 +984,166 @@ bool recreateSwapchain(GameState *game){
 	return true;
 }
 
+#ifdef ENGINE_ENABLE_VULKAN_VALIDATION
 
 
-bool createInstance(GameState *game){
+static const char *const validation_layer =
+    "VK_LAYER_KHRONOS_validation";
+
+static bool validationLayerAvailable(void){
+    uint32_t layer_count = 0;
+    if (vkEnumerateInstanceLayerProperties(&layer_count, NULL) != VK_SUCCESS){
+        return false;
+    }
+    if (layer_count == 0){
+        return false;
+    }
+    VkLayerProperties *layers = malloc(layer_count * sizeof(*layers));
+    if (!layers){
+        return false;
+    }
+    VkResult result = vkEnumerateInstanceLayerProperties(
+        &layer_count, layers
+    );
+    bool found = false;
+    if (result == VK_SUCCESS){
+        for (uint32_t i = 0; i < layer_count; i++){
+            if (strcmp(layers[i].layerName, validation_layer) == 0){
+                found = true;
+                break;
+            }
+        }
+    }
+    free(layers);
+    return found;
+}
+
+static VKAPI_ATTR VkBool32 VKAPI_CALL
+debugCallback(
+    VkDebugUtilsMessageSeverityFlagBitsEXT severity,
+    VkDebugUtilsMessageTypeFlagsEXT message_type,
+    const VkDebugUtilsMessengerCallbackDataEXT *callback_data,
+    void *user_data
+)
+{
+    (void)message_type;
+    (void)user_data;
+
+    const char *level =
+        (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
+        ? "ERROR"
+        : "WARNING";
+
+    fprintf(
+        stderr,
+        "[Vulkan %s] %s\n",
+        level,
+        callback_data->pMessage
+    );
+
+    fflush(stderr);
+
+    return VK_FALSE;
+}
+static VkDebugUtilsMessengerCreateInfoEXT
+buildDebugMessengerInfo(void)
+{
+    VkDebugUtilsMessengerCreateInfoEXT info = {0};
+
+    info.sType =
+        VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+
+    info.messageSeverity =
+        VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+
+    info.messageType =
+        VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+
+    info.pfnUserCallback = debugCallback;
+    info.pUserData = NULL;
+
+    return info;
+}
+static bool createDebugMessenger(
+    VulkanState *vk,
+    const VkDebugUtilsMessengerCreateInfoEXT *info
+)
+{
+    PFN_vkCreateDebugUtilsMessengerEXT create =
+        (PFN_vkCreateDebugUtilsMessengerEXT)
+        vkGetInstanceProcAddr(
+            vk->instance,
+            "vkCreateDebugUtilsMessengerEXT"
+        );
+
+    if (!create) {
+        fprintf(stderr, "Debug messenger function unavailable\n");
+        return false;
+    }
+
+    VkResult result = create(
+        vk->instance,
+        info,
+        NULL,
+        &vk->debug_messenger
+    );
+
+    if (result != VK_SUCCESS) {
+        fprintf(stderr, "Debug messenger creation failed: %d\n",
+                (int)result);
+        return false;
+    }
+
+    return true;
+}
+static void destroyDebugMessenger(VulkanState *vk)
+{
+    if (vk->debug_messenger == VK_NULL_HANDLE) {
+        return;
+    }
+
+    PFN_vkDestroyDebugUtilsMessengerEXT destroy =
+        (PFN_vkDestroyDebugUtilsMessengerEXT)
+        vkGetInstanceProcAddr(
+            vk->instance,
+            "vkDestroyDebugUtilsMessengerEXT"
+        );
+
+    if (destroy) {
+        destroy(
+            vk->instance,
+            vk->debug_messenger,
+            NULL
+        );
+
+        vk->debug_messenger = VK_NULL_HANDLE;
+    }
+}
+
+#endif
+
+bool createInstance(GameState *game)
+{
     VulkanState *vk = &game->vk;
+
     Uint32 ext_count = 0;
-    const char * const *ext_names = NULL;
+    const char *const *ext_names = NULL;
+
     VkApplicationInfo app_info = {0};
     VkInstanceCreateInfo create_info = {0};
 
     ext_names = SDL_Vulkan_GetInstanceExtensions(&ext_count);
+
     if (!ext_names) {
-        fprintf(stderr, "SDL_Vulkan_GetInstanceExtensions failed: %s\n", SDL_GetError());
+        fprintf(
+            stderr,
+            "SDL_Vulkan_GetInstanceExtensions failed: %s\n",
+            SDL_GetError()
+        );
+
         return false;
     }
 
@@ -1011,9 +1159,97 @@ bool createInstance(GameState *game){
     create_info.enabledExtensionCount = ext_count;
     create_info.ppEnabledExtensionNames = ext_names;
 
-    VK_CHECK(vkCreateInstance(&create_info, NULL, &vk->instance));
+
+#ifdef ENGINE_ENABLE_VULKAN_VALIDATION
+
+    vk->debug_messenger = VK_NULL_HANDLE;
+
+    if (!validationLayerAvailable()) {
+        fprintf(
+            stderr,
+            "Required Vulkan validation layer unavailable\n"
+        );
+
+        return false;
+    }
+    const char *layers[] = {
+        validation_layer
+    };
+    const char **extensions =
+        malloc(((size_t)ext_count + 1) * sizeof(*extensions));
+
+    if (!extensions) {
+        return false;
+    }
+
+    bool debug_extension_present = false;
+
+    for (Uint32 i = 0; i < ext_count; i++) {
+        extensions[i] = ext_names[i];
+
+        if (strcmp(ext_names[i],
+                   VK_EXT_DEBUG_UTILS_EXTENSION_NAME) == 0) {
+            debug_extension_present = true;
+        }
+    }
+    if (!debug_extension_present) {
+        extensions[ext_count++] =
+            VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+    }
+
+    create_info.enabledLayerCount = 1;
+    create_info.ppEnabledLayerNames = layers;
+
+    create_info.enabledExtensionCount = ext_count;
+    create_info.ppEnabledExtensionNames = extensions;
+
+    VkDebugUtilsMessengerCreateInfoEXT debug_info =
+        buildDebugMessengerInfo();
+
+    create_info.pNext = &debug_info;
+
+#endif
+
+
+    VkResult result = vkCreateInstance(
+        &create_info,
+        NULL,
+        &vk->instance
+    );
+
+
+#ifdef ENGINE_ENABLE_VULKAN_VALIDATION
+
+    free(extensions);
+
+#endif
+
+
+    if (result != VK_SUCCESS) {
+        fprintf(stderr, "vkCreateInstance failed: %d\n",
+                (int)result);
+
+        return false;
+    }
+
+
+#ifdef ENGINE_ENABLE_VULKAN_VALIDATION
+
+    if (!createDebugMessenger(vk, &debug_info)) {
+        vkDestroyInstance(vk->instance, NULL);
+        vk->instance = VK_NULL_HANDLE;
+
+        return false;
+    }
+
+    fprintf(stderr, "[Vulkan] Validation enabled\n");
+    fflush(stderr);
+
+#endif
+
     return true;
 }
+
 bool createSurface(GameState *game) {
     VulkanState *vk = &game->vk;
     if (!SDL_Vulkan_CreateSurface(game->window, vk->instance, NULL, &vk->surface)) {
@@ -1403,6 +1639,13 @@ void cleanupVulkan(GameState *game){
 	}
 
 	if (vk->instance != VK_NULL_HANDLE) {
-		vkDestroyInstance(vk->instance, NULL);
-	}
+
+#ifdef ENGINE_ENABLE_VULKAN_VALIDATION
+
+    destroyDebugMessenger(vk);
+
+#endif
+
+    vkDestroyInstance(vk->instance, NULL);
+}
 }

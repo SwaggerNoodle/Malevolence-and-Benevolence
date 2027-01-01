@@ -60,6 +60,7 @@ typedef struct SwapchainSupportInfo {
 
 typedef struct VulkanState {
 	VkInstance instance;
+	VkDebugUtilsMessengerEXT debug_messenger;
 	VkSurfaceKHR surface;
 
 	VkPhysicalDevice physical_device;

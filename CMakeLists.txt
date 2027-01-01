@@ -5,8 +5,8 @@ project(Malevolence_and_Benevolence LANGUAGES C)
 
 #Compiler Configuration
 set(CMAKE_C_STANDARD 17)
-set(CMAKE_C_STANDARD_REQUIRED)
-set(CMAKE_EXPORT_COMPILE_COMMANDS)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 
 #External Dependencies
@@ -24,6 +24,9 @@ add_executable(Malevolence_and_Benevolence WIN32
 )
 target_compile_options(Malevolence_and_Benevolence PRIVATE
         -Wall       
+)
+target_compile_definitions(Malevolence_and_Benevolence PRIVATE
+    $<$<CONFIG:Debug>:ENGINE_ENABLE_VULKAN_VALIDATION=1>
 )
 target_link_libraries(Malevolence_and_Benevolence PRIVATE
         SDL3::SDL3
